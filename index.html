@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chef's Rush - Atrapa los Ingredientes</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/npm/fontsource-poppins@5.0.0/index.css');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+            background: #1a1a2e;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 5;
+        }
+
+        #kitchenBg {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            background-size: cover;
+            background-position: center center;
+            transition: background-image 1.5s ease;
+        }
+
+        #floatingElements {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .floating-element {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 5s ease-in-out infinite;
+            opacity: 0.5;
+            font-size: 2rem;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #ff9a56 0%, #ff6b35 50%, #e85d26 100%);
+            z-index: 100;
+        }
+
+        #startScreen h1 {
+            font-size: 4rem;
+            color: white;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.3), 0 0 30px rgba(255,255,255,0.3);
+            margin-bottom: 10px;
+            animation: titlePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #startScreen .subtitle {
+            font-size: 1.3rem;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        #startScreen .instructions {
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            color: white;
+            font-size: 0.95rem;
+            max-width: 500px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        #startScreen .instructions p { margin: 8px 0; }
+
+        #startScreen .instructions .key {
+            background: white;
+            color: #ff6b35;
+            padding: 2px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        #playBtn {
+            padding: 18px 60px;
+            font-size: 1.5rem;
+            font-family: 'Poppins', sans-serif;
+            font-weight: bold;
+            color: #ff6b35;
+            background: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #playBtn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.3);
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        #gameOverScreen h1 {
+            font-size: 3.5rem;
+            color: #ff4444;
+            text-shadow: 0 0 20px rgba(255,68,68,0.5);
+            margin-bottom: 20px;
+        }
+
+        #gameOverScreen .finalScore {
+            font-size: 2rem;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        #gameOverScreen .finalLevel {
+            font-size: 1.3rem;
+            color: #aaa;
+            margin-bottom: 15px;
+        }
+
+        #restartBtn {
+            padding: 18px 60px;
+            font-size: 1.5rem;
+            font-family: 'Poppins', sans-serif;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(76,175,80,0.4);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 10px;
+        }
+
+        #restartBtn:hover {
+            transform: translateY(-3px) scale(1.05);
+        }
+
+        #hud {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            padding: 10px 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .hud-left, .hud-right, .hud-center {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .hud-center { align-items: center; }
+
+        .hud-item {
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .hud-item .label { color: #aaa; font-size: 0.75rem; font-weight: 400; }
+        .hud-item .value { color: #ffd700; font-size: 1.1rem; }
+
+        #recipePanel {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 15px;
+            z-index: 50;
+            display: none;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,107,53,0.6);
+            text-align: center;
+            pointer-events: none;
+            min-width: 280px;
+            max-width: 90vw;
+        }
+
+        #recipePanel .recipeTitle {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #ff6b35;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #recipePanel .recipeCategory {
+            font-size: 0.7rem;
+            color: #aaa;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        #ingredientList {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .ingredient-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+            min-width: 50px;
+        }
+
+        .ingredient-slot.collected {
+            background: rgba(76,175,80,0.3);
+            border-color: #4CAF50;
+            transform: scale(0.92);
+        }
+
+        .ingredient-slot.current {
+            background: rgba(255,107,53,0.3);
+            border-color: #ff6b35;
+            animation: pulseSlot 1s ease-in-out infinite;
+        }
+
+        @keyframes pulseSlot {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,107,53,0); }
+            50% { transform: scale(1.08); box-shadow: 0 0 12px rgba(255,107,53,0.5); }
+        }
+
+        .ingredient-slot .ing-emoji { font-size: 1.5rem; line-height: 1; }
+        .ingredient-slot .ing-name { font-size: 0.55rem; color: #ccc; text-transform: uppercase; }
+        .ingredient-slot.collected .ing-emoji { opacity: 0.5; }
+        .ingredient-slot.collected .ing-name { text-decoration: line-through; color: #4CAF50; }
+        .ingredient-slot .check-mark { display: none; color: #4CAF50; font-size: 0.9rem; font-weight: bold; }
+        .ingredient-slot.collected .check-mark { display: block; }
+
+        #avatarContainer {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #ff6b35;
+            z-index: 60;
+            display: none;
+            box-shadow: 0 0 15px rgba(255,107,53,0.5);
+            background: #333;
+        }
+
+        #avatarContainer img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+        }
+
+        #levelUpNotif {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255,215,0,0.8), 0 4px 8px rgba(0,0,0,0.5);
+            z-index: 80;
+            display: none;
+            animation: levelUpAnim 2s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes levelUpAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
+        }
+
+        #muteBtn {
+            position: absolute;
+            bottom: 15px; right: 15px;
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            font-size: 1.3rem;
+            cursor: pointer;
+            z-index: 60;
+            display: none;
+            transition: all 0.3s;
+        }
+
+        #muteBtn:hover { background: rgba(255,107,53,0.6); }
+
+        .lives-display { display: flex; gap: 3px; align-items: center; }
+        .heart { font-size: 1.2rem; }
+        .heart.lost { opacity: 0.3; }
+
+        #recipeCompleteFlash {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #4CAF50;
+            text-shadow: 0 0 20px rgba(76,175,80,0.8);
+            z-index: 75;
+            display: none;
+            pointer-events: none;
+            animation: recipeComplete 1.5s ease-out forwards;
+            text-align: center;
+        }
+
+        @keyframes recipeComplete {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            70% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -80%) scale(1); }
+        }
+
+        #loadingOverlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            color: white;
+            font-size: 1.5rem;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .loader {
+            width: 50px; height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid #ff6b35;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="kitchenBg"></div>
+        <div id="floatingElements"></div>
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="loadingOverlay">
+            <div class="loader"></div>
+            <div>Cargando imágenes...</div>
+        </div>
+
+        <div id="startScreen">
+            <h1>👨🍳 Chef's Rush</h1>
+            <p class="subtitle">¡Atrapa los ingredientes y completa las recetas!</p>
+            <div class="instructions">
+                <p>🎮 Usa <span class="key">← →</span> o <span class="key">A D</span> para mover al chef</p>
+                <p>🖱️ Mueve el <span class="key">ratón</span> para controlar al chef</p>
+                <p>📱 También puedes usar <span class="key">toque</span> en móvil</p>
+                <p>📝 Completa la receta cogiendo los ingredientes en orden</p>
+                <p>⚠️ ¡Evita los ingredientes incorrectos!</p>
+                <p>🔊 El juego tiene música y efectos de sonido</p>
+            </div>
+            <button id="playBtn" onclick="startGame()">▶ JUGAR</button>
+        </div>
+
+        <div id="gameOverScreen">
+            <h1>💥 ¡Juego Terminado!</h1>
+            <div class="finalScore">Puntuación: <span id="finalScoreVal">0</span></div>
+            <div class="finalLevel">Nivel alcanzado: <span id="finalLevelVal">1</span></div>
+            <div class="finalLevel">Recetas completadas: <span id="finalRecipesVal">0</span></div>
+            <button id="restartBtn" onclick="restartGame()">🔄 REINICIAR</button>
+        </div>
+
+        <div id="hud">
+            <div class="hud-left">
+                <div class="hud-item">
+                    <span class="label">PUNTOS</span><br>
+                    <span class="value" id="scoreVal">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="label">VIDAS</span><br>
+                    <div class="lives-display" id="livesDisplay"></div>
+                </div>
+            </div>
+            <div class="hud-center">
+                <div class="hud-item">
+                    <span class="label">NIVEL</span><br>
+                    <span class="value" id="levelVal">1</span>
+                </div>
+            </div>
+            <div class="hud-right">
+                <div class="hud-item">
+                    <span class="label">RECETAS</span><br>
+                    <span class="value" id="recipesVal">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="recipePanel">
+            <div class="recipeTitle" id="recipeTitle">🍽️ Hamburguesa Clásica</div>
+            <div class="recipeCategory" id="recipeCategory">Comida Salada</div>
+            <div id="ingredientList"></div>
+        </div>
+
+        <div id="avatarContainer">
+            <img id="avatarImg" src="https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1527a975f-d646-43df-a34c-197bfd806bf7.png" alt="Mi foto">
+        </div>
+
+        <div id="levelUpNotif">¡NIVEL 2! 🎉</div>
+        <div id="recipeCompleteFlash">¡RECETA COMPLETA! 🎉</div>
+        <button id="muteBtn" onclick="toggleMute()">🔊</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const IMAGES = {
+            chef: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/175b4bfd2-0819-44ca-8b56-8e4d845b129c.png',
+            tomato: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1b95aa3ac-0f12-49a5-a740-1f89070ab8bf.png',
+            cheese: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/19245ca98-8b64-46a8-9efe-47261a63dcce.png',
+            bread: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1f7526e58-d2a4-4e39-aa96-851e86ef2982.png',
+            meat: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1d97217cd-bf91-4917-9661-a4842cd0b4d6.png',
+            lettuce: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/13efb111f-36e8-495a-9418-024df138814f.png',
+            pepper: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/18225fa69-e38a-49a8-b47c-4814543d3efa.png',
+            orange: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1efb53ca8-2001-478f-b382-e487ae294037.png',
+            apple: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1512e9743-c451-4f3c-9d86-03201acba422.png',
+            strawberry: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/16e792364-ad48-4d4d-a059-c6d64c05a070.png',
+            banana: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/165fd7927-cc0e-4811-b220-a160c11aee54.png',
+            pineapple: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/16655ba3d-90bd-43cb-a6ec-f1df7d893e8b.png',
+            grape: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1dbf9feb7-ebf6-4729-8b6f-8ceb11672977.png',
+            lemon: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/100d1a541-cd2a-4cdc-821c-9e545f0ccb98.png',
+            watermelon: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/169c48c74-5aa6-9404-8189-99584349024b.png',
+            chocolate: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1df6d32c6-c64d-460c-8aee-174f72414301.png',
+            cream: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1ae59b061-a9af-9010-8555-b9d7e1eea6e0.png',
+            cherry: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1c8195405-5674-4a07-b4b4-d2e132979121.png',
+            pizza_base: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1d4e772ff-dcfd-4213-b726-cb334894db40.png',
+            mozzarella: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1e50f5513-889a-4176-be40-347b708aa36f.png',
+            ham: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1fddd5a33-5128-4f85-9e77-6d6e81b977bf.png',
+            mushroom: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/10aa0ad34-1ad4-47a3-ab5f-7d64237d23e9.png',
+            taco_shell: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1faf91140-1a9d-4951-8cc2-c40db694d34c.png',
+            icecream: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1188da690-3bfe-432d-81a8-d898527f7788.png',
+            kitchenDay: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/15f3a625e-137b-46be-be10-fe0990e3ae32.png',
+            kitchenNight: 'https://image.qwenlm.ai/public_source/31bdc7a2-82c9-48b8-a02b-3d0265298d70/1fbdec65f-7d6a-4251-83c0-c69a30071eb4.png'
+        };
+
+        const INGREDIENTS = {
+            tomato: { name: 'Tomate', emoji: '🍅', img: IMAGES.tomato, color: '#e74c3c' },
+            cheese: { name: 'Queso', emoji: '🧀', img: IMAGES.cheese, color: '#f39c12' },
+            bread: { name: 'Pan', emoji: '🍞', img: IMAGES.bread, color: '#d4a574' },
+            meat: { name: 'Carne', emoji: '🥩', img: IMAGES.meat, color: '#c0392b' },
+            lettuce: { name: 'Lechuga', emoji: '🥬', img: IMAGES.lettuce, color: '#27ae60' },
+            pepper: { name: 'Pimiento', emoji: '🫑', img: IMAGES.pepper, color: '#2ecc71' },
+            orange: { name: 'Naranja', emoji: '🍊', img: IMAGES.orange, color: '#f39c12' },
+            apple: { name: 'Manzana', emoji: '🍎', img: IMAGES.apple, color: '#e74c3c' },
+            strawberry: { name: 'Fresa', emoji: '🍓', img: IMAGES.strawberry, color: '#e91e63' },
+            banana: { name: 'Plátano', emoji: '🍌', img: IMAGES.banana, color: '#f1c40f' },
+            pineapple: { name: 'Piña', emoji: '🍍', img: IMAGES.pineapple, color: '#f39c12' },
+            grape: { name: 'Uvas', emoji: '🍇', img: IMAGES.grape, color: '#9b59b6' },
+            lemon: { name: 'Limón', emoji: '🍋', img: IMAGES.lemon, color: '#f1c40f' },
+            watermelon: { name: 'Sandía', emoji: '🍉', img: IMAGES.watermelon, color: '#e74c3c' },
+            chocolate: { name: 'Chocolate', emoji: '🍫', img: IMAGES.chocolate, color: '#795548' },
+            cream: { name: 'Nata', emoji: '🍦', img: IMAGES.cream, color: '#ecf0f1' },
+            cherry: { name: 'Cereza', emoji: '🍒', img: IMAGES.cherry, color: '#c0392b' },
+            pizza_base: { name: 'Base Pizza', emoji: '🫓', img: IMAGES.pizza_base, color: '#d4a574' },
+            mozzarella: { name: 'Mozzarella', emoji: '🧀', img: IMAGES.mozzarella, color: '#ecf0f1' },
+            ham: { name: 'Jamón', emoji: '🥓', img: IMAGES.ham, color: '#e91e63' },
+            mushroom: { name: 'Champiñón', emoji: '🍄', img: IMAGES.mushroom, color: '#795548' },
+            taco_shell: { name: 'Tortilla', emoji: '🌮', img: IMAGES.taco_shell, color: '#d4a574' },
+            icecream: { name: 'Helado', emoji: '🍨', img: IMAGES.icecream, color: '#ecf0f1' }
+        };
+
+        const RECIPES_LEVEL1 = [
+            { name: 'Hamburguesa Clásica', category: 'Comida Salada', ingredients: ['bread', 'meat', 'cheese', 'tomato'] },
+            { name: 'Ensalada Fresca', category: 'Comida Salada', ingredients: ['lettuce', 'tomato', 'pepper', 'cheese'] },
+            { name: 'Sándwich Deluxe', category: 'Comida Salada', ingredients: ['bread', 'lettuce', 'meat', 'cheese'] },
+            { name: 'Zumo de Naranja', category: 'Zumo', ingredients: ['orange', 'orange', 'lemon'] },
+            { name: 'Batido de Plátano', category: 'Batido', ingredients: ['banana', 'banana', 'cream'] },
+            { name: 'Pizza Margarita', category: 'Pizza', ingredients: ['pizza_base', 'tomato', 'mozzarella'] },
+            { name: 'Taco Sencillo', category: 'Comida Salada', ingredients: ['taco_shell', 'meat', 'lettuce', 'tomato'] },
+            { name: 'Brocheta de Frutas', category: 'Postre Dulce', ingredients: ['strawberry', 'banana', 'grape'] },
+            { name: 'Copa de Helado', category: 'Postre Dulce', ingredients: ['icecream', 'cherry', 'chocolate'] },
+            { name: 'Zumo de Manzana', category: 'Zumo', ingredients: ['apple', 'apple', 'lemon'] },
+            { name: 'Tarta de Chocolate', category: 'Postre Dulce', ingredients: ['bread', 'chocolate', 'cream', 'cherry'] }
+        ];
+
+        const RECIPES_LEVEL2 = [
+            { name: 'Mega Burger', category: 'Comida Salada', ingredients: ['bread', 'meat', 'meat', 'cheese', 'lettuce'] },
+            { name: 'Pizza Hawaiana', category: 'Pizza', ingredients: ['pizza_base', 'tomato', 'mozzarella', 'ham', 'pineapple'] },
+            { name: 'Pizza Champiñones', category: 'Pizza', ingredients: ['pizza_base', 'tomato', 'mozzarella', 'mushroom', 'mushroom'] },
+            { name: 'Taco Deluxe', category: 'Comida Salada', ingredients: ['taco_shell', 'meat', 'cheese', 'lettuce', 'tomato'] },
+            { name: 'Zumo Tropical', category: 'Zumo', ingredients: ['pineapple', 'orange', 'banana'] },
+            { name: 'Smoothie de Fresa', category: 'Batido', ingredients: ['strawberry', 'strawberry', 'banana', 'cream'] },
+            { name: 'Tarta de Fresa', category: 'Postre Dulce', ingredients: ['bread', 'strawberry', 'cream', 'chocolate'] },
+            { name: 'Copa Frutal', category: 'Postre Dulce', ingredients: ['icecream', 'strawberry', 'banana', 'cherry'] },
+            { name: 'Sandía Refrescante', category: 'Postre Dulce', ingredients: ['watermelon', 'lemon', 'grape'] },
+            { name: 'Zumo de Sandía', category: 'Zumo', ingredients: ['watermelon', 'watermelon', 'lemon'] },
+            { name: 'Batido de Chocolate', category: 'Batido', ingredients: ['banana', 'chocolate', 'cream', 'cherry'] }
+        ];
+
+        const RECIPES_LEVEL3 = [
+            { name: 'Pizza Suprema', category: 'Pizza', ingredients: ['pizza_base', 'tomato', 'mozzarella', 'ham', 'mushroom', 'pepper'] },
+            { name: 'Hamburguesa Especial', category: 'Comida Salada', ingredients: ['bread', 'meat', 'meat', 'cheese', 'lettuce', 'tomato'] },
+            { name: 'Taco Mexicano', category: 'Comida Salada', ingredients: ['taco_shell', 'meat', 'cheese', 'lettuce', 'tomato', 'pepper'] },
+            { name: 'Smoothie Bowl', category: 'Batido', ingredients: ['strawberry', 'banana', 'pineapple', 'grape', 'cream'] },
+            { name: 'Sundae de Chocolate', category: 'Postre Dulce', ingredients: ['icecream', 'chocolate', 'chocolate', 'cherry', 'cream'] },
+            { name: 'Ensalada de Frutas', category: 'Postre Dulce', ingredients: ['strawberry', 'banana', 'grape', 'watermelon', 'apple'] },
+            { name: 'Zumo Multifruta', category: 'Zumo', ingredients: ['orange', 'apple', 'pineapple', 'lemon'] },
+            { name: 'Tarta Frutal', category: 'Postre Dulce', ingredients: ['bread', 'strawberry', 'banana', 'cream', 'chocolate', 'cherry'] },
+            { name: 'Zumo Energético', category: 'Zumo', ingredients: ['banana', 'strawberry', 'apple', 'cream'] }
+        ];
+
+        let audioCtx = null;
+        let isMuted = false;
+        let bgMusicInterval = null;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function startBgMusic() {
+            if (!audioCtx || bgMusicInterval) return;
+            const melody = [523.25, 587.33, 659.25, 783.99, 659.25, 783.99, 880.00, 783.99, 523.25, 659.25, 783.99, 659.25, 440.00, 523.25, 659.25, 523.25];
+            let noteIndex = 0;
+            bgMusicInterval = setInterval(() => {
+                if (isMuted) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = melody[noteIndex % melody.length];
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.22);
+                noteIndex++;
+            }, 250);
+        }
+
+        function stopBgMusic() {
+            if (bgMusicInterval) { clearInterval(bgMusicInterval); bgMusicInterval = null; }
+        }
+
+        function playSound(type) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            switch(type) {
+                case 'catch':
+                    osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(784, audioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.2);
+                    break;
+                case 'wrong':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.3);
+                    break;
+                case 'recipe':
+                    osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.15);
+                    osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.3);
+                    osc.frequency.setValueAtTime(1047, audioCtx.currentTime + 0.45);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.7);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.7);
+                    break;
+                case 'gameover':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 1);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 1);
+                    break;
+                case 'levelup':
+                    osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(554, audioCtx.currentTime + 0.1);
+                    osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.2);
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.6);
+                    break;
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+        }
+
+        let gameState = 'start';
+        let score = 0, lives = 3, level = 1, recipesCompleted = 0;
+        let currentRecipe = null, currentRecipeIndex = 0;
+        let chef = { x: 0, y: 0, width: 130, height: 180, speed: 8, targetX: 0 };
+        let fallingItems = [], particles = [], keys = {};
+        let spawnTimer = 0, spawnInterval = 90;
+        let loadedImages = {}, imagesLoaded = false;
+        let animationId = null, difficultyMultiplier = 1;
+        let screenShake = 0, flashAlpha = 0, flashColor = '';
+        let mouseActive = false, lastMouseX = 0;
+
+        function removeWhiteBackground(img, threshold = 240, tolerance = 15) {
+            if (!img || img.width === 0 || img.height === 0) return img;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = img.width;
+            tempCanvas.height = img.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(img, 0, 0);
+            const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                const maxChannel = Math.max(r, g, b);
+                const minChannel = Math.min(r, g, b);
+                const channelDiff = maxChannel - minChannel;
+                if (maxChannel >= threshold && channelDiff <= tolerance) {
+                    const alpha = Math.max(0, Math.min(255, (maxChannel - threshold + tolerance) * (255 / tolerance)));
+                    data[i + 3] = 255 - alpha;
+                }
+            }
+
+            tempCtx.putImageData(imageData, 0, 0);
+            const newImg = new Image();
+            newImg.src = tempCanvas.toDataURL('image/png');
+            return newImg;
+        }
+
+        function loadImage(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => { console.warn('Failed:', url); resolve(null); };
+                img.src = url;
+            });
+        }
+
+        async function loadAllImages() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            for (const [key, url] of Object.entries(IMAGES)) {
+                const rawImg = await loadImage(url);
+                if (rawImg) {
+                    if (key === 'kitchenDay' || key === 'kitchenNight') {
+                        loadedImages[key] = rawImg;
+                    } else {
+                        const processedImg = await new Promise((res) => {
+                            const cleanImg = removeWhiteBackground(rawImg, 238, 12);
+                            cleanImg.onload = () => res(cleanImg);
+                            cleanImg.onerror = () => res(rawImg);
+                        });
+                        loadedImages[key] = processedImg;
+                    }
+                }
+            }
+            imagesLoaded = true;
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            chef.y = canvas.height - chef.height - 10;
+            if (chef.x === 0 && chef.targetX === 0) {
+                chef.x = canvas.width / 2 - chef.width / 2;
+                chef.targetX = chef.x;
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            mouseActive = false;
+            if (e.key === ' ' && gameState === 'start') startGame();
+        });
+        document.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+        let touchX = null;
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchX = e.touches[0].clientX;
+            mouseActive = true;
+            chef.targetX = touchX - chef.width / 2;
+        });
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            touchX = e.touches[0].clientX;
+            chef.targetX = touchX - chef.width / 2;
+        });
+        canvas.addEventListener('touchend', () => { touchX = null; });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameState === 'playing') {
+                mouseActive = true;
+                if (Math.abs(e.clientX - lastMouseX) > 1 || lastMouseX === 0) {
+                    chef.targetX = e.clientX - chef.width / 2;
+                    lastMouseX = e.clientX;
+                }
+            }
+        });
+        canvas.addEventListener('mouseleave', () => { mouseActive = false; });
+
+        function getRecipePool() {
+            if (level === 1) return RECIPES_LEVEL1;
+            if (level === 2) return [...RECIPES_LEVEL1, ...RECIPES_LEVEL2];
+            return [...RECIPES_LEVEL1, ...RECIPES_LEVEL2, ...RECIPES_LEVEL3];
+        }
+
+        function setNewRecipe() {
+            const pool = getRecipePool();
+            currentRecipe = pool[Math.floor(Math.random() * pool.length)];
+            currentRecipeIndex = 0;
+            updateRecipeDisplay();
+        }
+
+        function updateRecipeDisplay() {
+            if (!currentRecipe) return;
+            document.getElementById('recipeTitle').textContent = '🍽️ ' + currentRecipe.name;
+            document.getElementById('recipeCategory').textContent = currentRecipe.category || '';
+            
+            let html = '';
+            for (let i = 0; i < currentRecipe.ingredients.length; i++) {
+                const ing = INGREDIENTS[currentRecipe.ingredients[i]];
+                let slotClass = 'ingredient-slot';
+                if (i < currentRecipeIndex) slotClass += ' collected';
+                else if (i === currentRecipeIndex) slotClass += ' current';
+                
+                html += `<div class="${slotClass}">
+                    <span class="ing-emoji">${ing.emoji}</span>
+                    <span class="ing-name">${ing.name}</span>
+                    <span class="check-mark">✓</span>
+                </div>`;
+            }
+            document.getElementById('ingredientList').innerHTML = html;
+        }
+
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10 - 3,
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.02,
+                    size: 3 + Math.random() * 6,
+                    color
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function spawnItem() {
+            const allKeys = Object.keys(INGREDIENTS);
+            let type;
+            if (currentRecipe && Math.random() < 0.55) {
+                const needed = currentRecipe.ingredients[currentRecipeIndex];
+                if (needed && Math.random() < 0.65) type = needed;
+                else type = allKeys[Math.floor(Math.random() * allKeys.length)];
+            } else {
+                type = allKeys[Math.floor(Math.random() * allKeys.length)];
+            }
+            const size = 60 + Math.random() * 15;
+            fallingItems.push({
+                x: Math.random() * (canvas.width - size - 20) + 10,
+                y: -size - 10,
+                width: size, height: size,
+                type,
+                speed: (2.5 + Math.random() * 2) * difficultyMultiplier,
+                rotation: 0,
+                rotSpeed: (Math.random() - 0.5) * 0.03,
+                wobble: Math.random() * Math.PI * 2,
+                wobbleSpeed: 0.02 + Math.random() * 0.02
+            });
+        }
+
+        function checkCollision(a, b) {
+            const m = 15;
+            return (a.x + m) < (b.x + b.width - m) &&
+                   (a.x + a.width - m) > (b.x + m) &&
+                   (a.y + m) < (b.y + b.height - m) &&
+                   (a.y + a.height - m) > (b.y + m);
+        }
+
+        function drawImageFit(img, x, y, w, h) {
+            if (!img) return false;
+            const imgAspect = img.width / img.height;
+            const boxAspect = w / h;
+            let drawW, drawH;
+            if (imgAspect > boxAspect) { drawW = w; drawH = w / imgAspect; }
+            else { drawH = h; drawW = h * imgAspect; }
+            ctx.drawImage(img, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH);
+            return true;
+        }
+
+        function update() {
+            if (gameState !== 'playing') return;
+
+            if (keys['ArrowLeft'] || keys['a'] || keys['A']) { chef.targetX -= chef.speed; mouseActive = false; }
+            if (keys['ArrowRight'] || keys['d'] || keys['D']) { chef.targetX += chef.speed; mouseActive = false; }
+            if (touchX !== null) { chef.targetX = touchX - chef.width / 2; mouseActive = true; }
+
+            chef.targetX = Math.max(0, Math.min(canvas.width - chef.width, chef.targetX));
+            const lerpFactor = mouseActive ? 0.12 : 0.15;
+            chef.x += (chef.targetX - chef.x) * lerpFactor;
+
+            spawnTimer++;
+            if (spawnTimer >= spawnInterval) { spawnItem(); spawnTimer = 0; }
+
+            for (let i = fallingItems.length - 1; i >= 0; i--) {
+                const item = fallingItems[i];
+                item.y += item.speed;
+                item.rotation += item.rotSpeed;
+                item.wobble += item.wobbleSpeed;
+                item.x += Math.sin(item.wobble) * 0.5;
+
+                if (checkCollision(item, chef)) {
+                    const neededType = currentRecipe.ingredients[currentRecipeIndex];
+                    if (item.type === neededType) {
+                        currentRecipeIndex++;
+                        score += 10 * level;
+                        playSound('catch');
+                        createParticles(item.x + item.width/2, item.y + item.height/2, '#4CAF50', 12);
+                        flashAlpha = 0.2; flashColor = '#4CAF50';
+
+                        if (currentRecipeIndex >= currentRecipe.ingredients.length) {
+                            recipesCompleted++;
+                            score += 50 * level;
+                            playSound('recipe');
+                            createParticles(canvas.width/2, canvas.height/2, '#ffd700', 40);
+                            flashAlpha = 0.4; flashColor = '#ffd700';
+                            showRecipeComplete();
+
+                            if (recipesCompleted >= 3 && level === 1) {
+                                level = 2; difficultyMultiplier = 1.4; spawnInterval = 65;
+                                playSound('levelup'); showLevelUp(); updateKitchenBackground();
+                            } else if (recipesCompleted >= 7 && level === 2) {
+                                level = 3; difficultyMultiplier = 1.8; spawnInterval = 50;
+                                playSound('levelup'); showLevelUp();
+                            }
+                            setNewRecipe();
+                        }
+                    } else {
+                        lives--;
+                        playSound('wrong');
+                        screenShake = 12;
+                        flashAlpha = 0.4; flashColor = '#ff4444';
+                        createParticles(item.x + item.width/2, item.y + item.height/2, '#ff4444', 18);
+                        if (lives <= 0) { gameOver(); return; }
+                    }
+                    fallingItems.splice(i, 1);
+                    updateHUD();
+                    updateRecipeDisplay();
+                    continue;
+                }
+                if (item.y > canvas.height + 60) fallingItems.splice(i, 1);
+            }
+
+            updateParticles();
+            if (screenShake > 0) screenShake *= 0.85;
+            if (flashAlpha > 0) flashAlpha -= 0.015;
+        }
+
+        function draw() {
+            ctx.save();
+            if (screenShake > 0.5) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (gameState === 'playing' || gameState === 'gameover') {
+                fallingItems.forEach(item => {
+                    ctx.save();
+                    ctx.translate(item.x + item.width/2, item.y + item.height/2);
+                    ctx.rotate(item.rotation);
+                    const img = loadedImages[item.type];
+                    if (img && drawImageFit(img, -item.width/2, -item.height/2, item.width, item.height)) {}
+                    else {
+                        ctx.fillStyle = INGREDIENTS[item.type]?.color || '#888';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, item.width/2, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = 'white';
+                        ctx.font = `${item.width * 0.5}px Arial`;
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText(INGREDIENTS[item.type]?.emoji || '?', 0, 0);
+                    }
+                    ctx.restore();
+                });
+
+                const chefImg = loadedImages.chef;
+                if (chefImg) drawImageFit(chefImg, chef.x, chef.y, chef.width, chef.height);
+                else {
+                    ctx.fillStyle = '#ff6b35';
+                    ctx.fillRect(chef.x, chef.y, chef.width, chef.height);
+                    ctx.fillStyle = 'white'; ctx.font = '50px Arial'; ctx.textAlign = 'center';
+                    ctx.fillText('👨‍🍳', chef.x + chef.width/2, chef.y + chef.height/2);
+                }
+
+                drawParticles();
+
+                if (flashAlpha > 0) {
+                    ctx.fillStyle = flashColor;
+                    ctx.globalAlpha = flashAlpha;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.globalAlpha = 1;
+                }
+            }
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update(); draw();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function updateHUD() {
+            document.getElementById('scoreVal').textContent = score;
+            document.getElementById('levelVal').textContent = level;
+            document.getElementById('recipesVal').textContent = recipesCompleted;
+            let livesHtml = '';
+            for (let i = 0; i < 3; i++) livesHtml += `<span class="heart ${i >= lives ? 'lost' : ''}">❤️</span>`;
+            document.getElementById('livesDisplay').innerHTML = livesHtml;
+        }
+
+        function showLevelUp() {
+            const notif = document.getElementById('levelUpNotif');
+            notif.textContent = `¡NIVEL ${level}! 🎉`;
+            notif.style.display = 'block';
+            notif.style.animation = 'none';
+            notif.offsetHeight;
+            notif.style.animation = 'levelUpAnim 2s ease-out forwards';
+            setTimeout(() => { notif.style.display = 'none'; }, 2000);
+        }
+
+        function showRecipeComplete() {
+            const flash = document.getElementById('recipeCompleteFlash');
+            flash.textContent = `¡${currentRecipe.name} LISTA! 🎉`;
+            flash.style.display = 'block';
+            flash.style.animation = 'none';
+            flash.offsetHeight;
+            flash.style.animation = 'recipeComplete 1.5s ease-out forwards';
+            setTimeout(() => { flash.style.display = 'none'; }, 1500);
+        }
+
+        function updateKitchenBackground() {
+            const bg = document.getElementById('kitchenBg');
+            if (level >= 2 && loadedImages.kitchenNight) {
+                bg.style.backgroundImage = `url(${IMAGES.kitchenNight})`;
+            } else if (loadedImages.kitchenDay) {
+                bg.style.backgroundImage = `url(${IMAGES.kitchenDay})`;
+            }
+            bg.style.backgroundSize = 'cover';
+            bg.style.backgroundPosition = 'center center';
+        }
+
+        function createFloatingElements() {
+            const container = document.getElementById('floatingElements');
+            container.innerHTML = '';
+            const emojis = level >= 2 ? ['⭐', '✨', '🌙', '💫'] : ['✨', '🌟', '⭐', '💫'];
+            for (let i = 0; i < 10; i++) {
+                const el = document.createElement('div');
+                el.className = 'floating-element';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 100 + '%';
+                el.style.animationDelay = Math.random() * 5 + 's';
+                el.style.animationDuration = (4 + Math.random() * 4) + 's';
+                el.style.fontSize = (1.5 + Math.random() * 1.5) + 'rem';
+                container.appendChild(el);
+            }
+        }
+
+        async function startGame() {
+            initAudio();
+            if (!imagesLoaded) await loadAllImages();
+
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('recipePanel').style.display = 'block';
+            document.getElementById('avatarContainer').style.display = 'block';
+            document.getElementById('muteBtn').style.display = 'block';
+
+            resizeCanvas();
+            score = 0; lives = 3; level = 1; recipesCompleted = 0;
+            difficultyMultiplier = 1; spawnInterval = 90;
+            fallingItems = []; particles = []; spawnTimer = 0;
+            screenShake = 0; flashAlpha = 0;
+            mouseActive = false; lastMouseX = 0;
+
+            chef.x = canvas.width / 2 - chef.width / 2;
+            chef.targetX = chef.x;
+            chef.y = canvas.height - chef.height - 10;
+
+            setNewRecipe();
+            updateHUD();
+            updateKitchenBackground();
+            createFloatingElements();
+
+            gameState = 'playing';
+            startBgMusic();
+            if (animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameState = 'gameover';
+            playSound('gameover');
+            stopBgMusic();
+            document.getElementById('finalScoreVal').textContent = score;
+            document.getElementById('finalLevelVal').textContent = level;
+            document.getElementById('finalRecipesVal').textContent = recipesCompleted;
+            setTimeout(() => { document.getElementById('gameOverScreen').style.display = 'flex'; }, 1000);
+        }
+
+        function restartGame() { startGame(); }
+
+        resizeCanvas();
+        loadAllImages().then(() => { updateKitchenBackground(); });
+    </script>
+</body>
+</html>
+
